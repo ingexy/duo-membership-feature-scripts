@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feature Script Tool Hub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#1b1e2b;min-height:100vh;padding:20px}
+.page-wrap{max-width:1200px;margin:0 auto}
+.global-toolbar{display:flex;justify-content:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.connect-bar{margin:0 auto 16px;padding:12px 16px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-weight:600;font-size:14px;text-align:center}
+.connect-bar.pending{background:#ff9f1a;color:#2b1d00;box-shadow:0 6px 18px rgba(0,0,0,.45);position:sticky;top:10px;z-index:900}
+.connect-bar.ok{background:rgba(40,167,69,.18);color:#9be7b0;border:1px solid rgba(40,167,69,.4)}
+.connect-bar.none{background:rgba(255,255,255,.08);color:#b8bdd6}
+.connect-btn{background:#1b1e2b;color:#fff;border:none;padding:10px 20px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s ease}
+.connect-btn:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.tab-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;justify-content:center}
+.tab-btn{border:none;cursor:pointer;padding:12px 18px;border-radius:12px;font-size:15px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);opacity:.75;transition:all .2s ease;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.tab-btn:hover{opacity:1;transform:translateY(-2px)}
+.tab-btn.active{opacity:1;background:linear-gradient(45deg,var(--tab-grad1),var(--tab-grad2));box-shadow:0 6px 16px rgba(0,0,0,.3);transform:translateY(-2px)}
+.container{--grad1:#667eea;--grad2:#764ba2;max-width:1200px;margin:0 auto 20px;background:rgba(255,255,255,.97);border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,.25);padding:30px;display:none}
+.container.active{display:block}
+h1{text-align:center;color:#333;margin-bottom:30px;font-size:2.3rem;background:linear-gradient(45deg,var(--grad1),var(--grad2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.controls{display:flex;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+.control-group{flex:1;min-width:200px}
+label{display:block;margin-bottom:8px;font-weight:600;color:#555}
+input,select,textarea{width:100%;padding:12px;border:2px solid #e1e5e9;border-radius:10px;font-size:16px;transition:all .3s ease;background:#fff;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+textarea{resize:vertical;min-height:60px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--grad1);box-shadow:0 0 0 3px rgba(102,126,234,.15)}
+.paste-box{background:#fffbe6;border:2px dashed var(--grad1);border-radius:12px;padding:14px;margin-bottom:14px}
+.paste-box textarea{min-height:50px;background:#fff}
+.paste-hint,.field-hint{font-size:12px;color:#777;margin-top:6px}
+.script-section{margin-bottom:25px;background:#f8f9fa;border-radius:15px;padding:20px;border:1px solid #e9ecef;transition:transform .2s ease}
+.script-section:hover{transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,0,0,.1)}
+.script-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px}
+.script-header select{flex:1;min-width:220px;font-weight:700;color:#333;border:2px solid var(--grad1);background:#fff}
+.script-title{font-size:1.15rem;font-weight:bold;color:#333;background:linear-gradient(45deg,var(--grad1),var(--grad2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.copy-btn{background:linear-gradient(45deg,var(--grad1),var(--grad2));color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:all .3s ease;box-shadow:0 4px 15px rgba(102,126,234,.3)}
+.copy-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(102,126,234,.4)}
+.copy-btn:active{transform:translateY(0)}
+.script-content{background:#fff;padding:15px;border-radius:10px;border:1px solid #e9ecef;font-family:'Courier New',monospace;white-space:pre-wrap;line-height:1.5;color:#333;min-height:100px}
+.notification{position:fixed;top:20px;right:20px;background:#28a745;color:#fff;padding:12px 20px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);transform:translateX(150%);transition:transform .3s ease;z-index:1000;max-width:340px}
+.notification.show{transform:translateX(0)}
+.saved-scripts-section{margin-bottom:30px;background:#f0f2ff;border-radius:15px;padding:20px;border:1px solid #dbe0ff}
+.saved-scripts-header,.section-header2{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px}
+.saved-scripts-title,.section-header2-title{font-size:1.3rem;font-weight:bold;color:#333}
+.saved-scripts-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-secondary{background:#fff;color:var(--grad1);border:2px solid var(--grad1);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s ease}
+.btn-secondary:hover{background:var(--grad1);color:#fff}
+.saved-scripts-list,.entry-list{display:flex;flex-direction:column;gap:10px}
+.saved-script-card,.entry-card{background:#fff;border-radius:10px;padding:12px 15px;border:1px solid #e1e5e9;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.entry-card{align-items:flex-start}
+.saved-script-info{display:flex;flex-direction:column;gap:2px}
+.saved-script-name,.entry-name{font-weight:700;color:#333}
+.saved-script-status{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#e1e5ff;color:#4c4dc7}
+.saved-script-meta,.entry-meta{font-size:12px;color:#888}
+.saved-script-buttons,.entry-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.icon-btn{background:#f0f2ff;border:1px solid #dbe0ff;color:var(--grad1);padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s ease}
+.icon-btn:hover{background:var(--grad1);color:#fff}
+.icon-btn.danger{color:#e74c3c;border-color:#f5c6c6}
+.icon-btn.danger:hover{background:#e74c3c;color:#fff}
+.empty-state{color:#999;text-align:center;padding:15px;font-style:italic}
+.working-file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px;font-size:13px;color:#555;background:#fff;border:1px solid #e1e5e9;border-radius:8px;padding:10px 12px}
+.form-actions-row{display:flex;justify-content:flex-end;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.feature-form-wrap{margin-bottom:30px;background:#f4f6ff;border-radius:15px;padding:20px;border:1px solid #dbe0ff}
+.planning-section{margin-bottom:30px;background:#fff8f0;border-radius:15px;padding:20px;border:1px solid #ffe3c2}
+.section-count{font-size:.8rem;font-weight:600;color:#888}
+.inline-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:12px;background:#fff;border:1px solid #e1e5e9;border-radius:10px;padding:15px}
+.inline-form-grid .full-width{grid-column:1/-1}
+.entry-info{display:flex;flex-direction:column;gap:3px;flex:1;min-width:200px}
+.entry-caption{font-size:13px;color:#555;margin-top:4px;max-width:500px}
+@media(max-width:768px){.container{padding:20px;margin-left:0;margin-right:0}h1{font-size:1.8rem}.controls{flex-direction:column}.saved-script-card{flex-direction:column;align-items:flex-start}.tab-btn{flex:1 1 40%;text-align:center}}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+    <div class="global-toolbar"><button class="copy-btn" onclick="saveAllNow()">💾 Bewaar alles nu</button></div>
+    <div id="connectBar" class="connect-bar none"></div>
+    <div class="tab-bar" id="tabBar"></div>
+    <div id="panels"></div>
+</div>
+<div id="notification" class="notification">Gekopieerd!</div>
+
+<script>
+// ============ Pagina's (tag = hashtag zonder #snap_, hashtags = PAGE HASHTAGS, cm = tekst voor "My personal message") ============
+const CATEGORIES = {
+  communityarts:{id:'communityarts',emoji:'🎨',name:'Community Arts',grad1:'#f093fb',grad2:'#f5576c',storageKey:'communityArtsFeatureTool_savedScripts',tag:'communityarts',bloom:'💫',cm:null,noMsg:1,
+    hashtags:'#snap_community #vero #verofamily #verofriends #photography #framed #border #collage'},
+  gardening:{id:'gardening',emoji:'🌻',name:'Gardening',grad1:'#56ab2f',grad2:'#a8e063',storageKey:'gardeningFeatureTool_savedScripts',tag:'gardening',bloom:'💐💫',cm:1,noMsg:1,
+    hashtags:'#snap_community #vero #verofamily #verofriends #photography #garden #gardening #flowers #flower #plant #nature #macro'},
+  middleeast:{id:'middleeast',emoji:'🌍',name:'Middle East',grad1:'#f7971e',grad2:'#e2a100',storageKey:'middleEastFeatureTool_savedScripts',tag:'middleeast',bloom:'💫',cm:1,noMsg:1,
+    hashtags:'#snap_community #snap_africa #vero #verofamily #verofriends #photography #middleeast #africa #uae #travel #tourism'},
+  insects:{id:'insects',emoji:'🐞',name:'Insects',grad1:'#11998e',grad2:'#2fbf71',storageKey:'insectsFeatureTool_savedScripts',tag:'insects',bloom:'💫',cm:1,noMsg:1,
+    hashtags:'#snap_community #vero #verofamily #verofriends #photography #bugs #macro #bee #dragonfly #nature'},
+  ireland:{id:'ireland',emoji:'🍀',name:'Ireland',grad1:'#169b62',grad2:'#ff883e',storageKey:'irelandFeatureTool_savedScripts',tag:'ireland',bloom:'💫',cm:1,noMsg:1,
+    hashtags:'#snap_community #vero #verofamily #verofriends #photography #ireland #irish #travel #nature #landscape'}
+};
+
+const STATUSES = ['Photographer','Member','Vip Member','Vip Gold Member','Platinum Member','Elite Member','Hall of Fame Member','Diamond Member'];
+const statusOptions = () => STATUSES.map(s => `<option value="${s}">${s}</option>`).join('');
+
+// ============ Kolomindeling van je Excel/Sheets-rij (A=0, B=1, C=2, D=3, E=4, F=5, G=6, H=7, I=8) ============
+// Pas hier de cijfers aan als je sheet verandert.
+const SHEET_COLS = {page: 0, name: 3, handle: 4, membership: 5, date: 7, caption: 8};
+
+// ============ Scripts (gedeeld door alle pagina's) ============
+// De twee Feature scripts (TPL_FEATURE en TPL_SPECIALIST) zijn ongewijzigd.
+const TPL_FEATURE = `#snap_{tag}
+.
+ Featured {status} @{name}
+ ✨ C O N G R A T U L A T I O N S ✨
+__________________________________
+{comment}
+.
+Selected by Page Admin:
+Inge, @ingedavid
+.
+Visit our Information Hub for all  SNAP news, updates and information:
+https://vero.co/snap_kingdom
+.
+Check out our Behind the Lens page
+a photography learning page dedicated to helping photographers learn, create, share and grow
+https://vero.co/snap_behind_the_lens
+.
+Visit our website  https://www.rawkingdomarts.com
+.
+✨ Membership Levels ✨
+05 ANY Page Features - Member
+15 ANY Page Features - VIP
+------------------------------------------------
+15 Membership Points - VIP Gold
+35 Membership Points - Platinum
+55 Membership Points - Elite
+75 Membership Points - Hall of Fame
+
+Contact https://vero.co/snap_community_member
+for your membership questions and level validations
+.
+{hashtags}
+.
+For internal use only!
+#snap_{tag}_{name}
+#snap_featured_{name}
+.`;
+
+const TPL_SPECIALIST = `#snap_{tag}
+.
+Specialist Genres {status} @{name}
+ ✨ C O N G R A T U L A T I O N S ✨
+__________________________________
+{comment}
+.
+Selected by Page Admin:
+Inge, @ingedavid
+.
+Visit our Information Hub for all  SNAP news, updates and information:
+https://vero.co/snap_kingdom
+.
+Check out our Behind the Lens page — a photography learning page dedicated to helping photographers learn, create, share and grow:
+https://vero.co/snap_behind_the_lens
+.
+Visit our Website:  https://www.rawkingdomarts.com
+.
+✨ Specialist Membership Levels✨
+05  Membership Points - Member
+15  Membership Points - VIP
+25  Membership Points - VIP Gold
+35  Membership Points - Platinum
+55  Membership Points - Elite
+75  Membership Points - Hall of Fame
+.
+Contact https://vero.co/snap_kingdom
+For your specialist membership questions and level validations
+.
+{hashtags}
+.
+For internal use only!
+#snap_{tag}_specialist_{name}
+#snap_featured_specialist_{name}
+.`;
+
+// Comment script: je tekst komt NA "CONGRATULATIONS"; Originele post: je tekst komt VOOR "CONGRATULATIONS"
+const TPL_COMMENT = `✨✨ CONGRATULATIONS @{name} ✨✨
+✨✨Thank you for tagging #snap_{tag} ✨✨`;
+const TPL_ORIGINAL = `{originalMsg}
+
+✨✨ CONGRATULATIONS!!! ✨✨
+✨ Featured using #snap_{tag} ✨`;
+const TPL_NEW = `Congratulations on being a NEW Snap member!
+Your photos are amazing and thank you for sharing them {bloom}
+.
+✨Please remember to add this new Membership status to your bio!✨`;
+const TPL_VIP = `Congratulations on your new Snap VIP membership level!
+Thank you for continuing to share your wonderful work {bloom}
+.
+✨Please remember to add this new Membership status to your bio!✨`;
+
+// Blokken die onder elkaar getoond worden. Het eerste blok heeft een keuzemenu voor het Feature script.
+const SECTIONS = [
+  {key: 'feature', label: 'FEATURE-SCRIPT', options: [['feature', 'Photographer Membership'], ['specialist', 'Specialist Genres Membership-status']]},
+  {key: 'comment', label: 'COMMENT-SCRIPT'},
+  {key: 'original', label: 'ORIGINELE POST-SCRIPT'},
+  {key: 'mine', label: 'MIJN PERSOONLIJK BERICHT'},
+  {key: 'newm', label: 'NIEUW LID FEATURE-SCRIPT + ORIGINELE POST'},
+  {key: 'vip', label: 'NIEUW VIP-LID FEATURE-SCRIPT + ORIGINELE POST'}
+];
+
+// =================== Motor ===================
+const appState = {};
+const fileSystemSupported = !!window.showOpenFilePicker;
+const ACTIVE_TAB_KEY = 'featureToolHub_activeTab';
+const el = (c, id) => document.getElementById(c + '__' + id);
+const escapeHtml = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+const formatDate = iso => { try { const d = new Date(iso); return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); } catch (e) { return ''; } };
+const generateId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+const sanitizeFilename = n => n.replace(/[\\/:*?"<>|]/g, '_').trim() || 'script';
+const dateStamp = () => new Date().toISOString().slice(0, 10);
+const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);   // één doorloop: tekst van gebruiker wordt nooit opnieuw vervangen
+// Oude data had "Artist"; dat heet nu "Photographer"
+const normStatus = s => s === 'Artist' ? 'Photographer' : (s || 'Photographer');
+function setStatus(select, v) { select.value = normStatus(v); if (!select.value) select.selectedIndex = 0; }
+
+function showNotification(m) {
+  const n = document.getElementById('notification');
+  n.textContent = m || 'Gekopieerd!'; n.classList.add('show');
+  clearTimeout(showNotification._t); showNotification._t = setTimeout(() => n.classList.remove('show'), 3500);
+}
+function copyText(text, msg) {
+  navigator.clipboard.writeText(text).then(() => showNotification(msg)).catch(() => {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); showNotification(msg);
+  });
+}
+const formatDMY = iso => { if (!iso) return ''; const p = String(iso).split('-'); return p.length !== 3 ? iso : `${p[2]}-${p[1]}-${p[0]}`; };
+function parseDMYToIso(input) {
+  if (!input) return null;
+  let [d, m, y] = input.trim().split(/[-\/\.]/).map(s => s.trim());
+  if (!d || !m || !y) return null;
+  if (y.length === 2) y = '20' + y;
+  d = d.padStart(2, '0'); m = m.padStart(2, '0');
+  if (!/^\d{4}$/.test(y) || !/^\d{2}$/.test(m) || !/^\d{2}$/.test(d)) return null;
+  if (+m < 1 || +m > 12 || +d < 1 || +d > 31) return null;
+  return `${y}-${m}-${d}`;
+}
+
+// ---------- Opbouw van de pagina ----------
+function buildUI() {
+  const tabBar = document.getElementById('tabBar'), panels = document.getElementById('panels');
+  Object.values(CATEGORIES).forEach(cfg => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn'; btn.id = 'tab__' + cfg.id;
+    btn.style.setProperty('--tab-grad1', cfg.grad1); btn.style.setProperty('--tab-grad2', cfg.grad2);
+    btn.textContent = cfg.emoji + ' ' + cfg.name; btn.onclick = () => switchTab(cfg.id);
+    tabBar.appendChild(btn);
+
+    const panel = document.createElement('div');
+    panel.className = 'container'; panel.id = 'panel__' + cfg.id;
+    panel.style.setProperty('--grad1', cfg.grad1); panel.style.setProperty('--grad2', cfg.grad2);
+    panel.innerHTML = buildPanelHTML(cfg);
+    panels.appendChild(panel);
+
+    el(cfg.id, 'memberName').addEventListener('input', () => updateScripts(cfg.id));
+    el(cfg.id, 'membershipStatus').addEventListener('change', () => updateScripts(cfg.id));
+    el(cfg.id, 'personalComment').addEventListener('input', () => onMainCommentInput(cfg.id));
+    el(cfg.id, 'commentMsg').addEventListener('input', () => updateScripts(cfg.id));
+    el(cfg.id, 'originalMsg').addEventListener('input', () => updateScripts(cfg.id));
+    el(cfg.id, 'featureSelect').addEventListener('change', () => renderAllScripts(cfg.id));
+    el(cfg.id, 'importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importScripts(cfg.id, f); e.target.value = ''; });
+    el(cfg.id, 'planPaste').addEventListener('input', () => pasteIntoPlanning(cfg.id));
+
+    appState[cfg.id] = {savedScriptsData: [], planningData: [], historyData: [], workingFileHandle: null, pendingHandle: null};
+    loadInitialData(cfg.id); updateScripts(cfg.id); renderSavedScripts(cfg.id); renderPlanningList(cfg.id);
+    updateWorkingFileLabel(cfg.id); tryReconnectWorkingFile(cfg.id);
+  });
+  updateConnectBar();
+}
+
+function buildPanelHTML(cfg) {
+  const c = cfg.id, so = statusOptions();
+  const sectionsHtml = SECTIONS.map(sec => {
+    const sel = sec.options
+      ? `<select id="${c}__featureSelect">${sec.options.map(([k, l]) => `<option value="${k}">${escapeHtml(l)}</option>`).join('')}</select>`
+      : '';
+    return `
+    <div class="script-section">
+      <div class="script-header">
+        <div class="script-title">${escapeHtml(sec.label)}</div>
+        ${sel}
+        <button class="copy-btn" onclick="copyScript('${c}','${sec.key}')">Kopieer</button>
+      </div>
+      <div class="script-content" id="${c}__scriptDisplay__${sec.key}"></div>
+    </div>`;
+  }).join('');
+  return `
+  <h1>${cfg.emoji} ${escapeHtml(cfg.name)} Feature-tool ${cfg.emoji}</h1>
+
+  <div class="planning-section">
+    <div class="section-header2">
+      <div class="section-header2-title">📅 Planning (klaarzetten voor later) <span id="${c}__planningCount" class="section-count"></span></div>
+      <button class="btn-secondary" id="${c}__planningToggleBtn" onclick="toggleCollapsible('${c}','planningBody','${c}__planningToggleBtn')">▼ Verberg</button>
+    </div>
+    <div id="${c}__planningBody">
+      <div class="paste-box">
+        <label for="${c}__planPaste">📋 Plak hier je rij(en) uit Excel/Sheets:</label>
+        <textarea id="${c}__planPaste" placeholder="Kopieer de rij in Excel (vanaf kolom A) en druk hier Ctrl+V..."></textarea>
+        <div class="paste-hint">1 rij plakken = vult het formulier hieronder in, daarna klik je op "+ Toevoegen aan planning". Meerdere rijen plakken = alles komt meteen in de planning.</div>
+      </div>
+      <div class="inline-form-grid">
+        <div><label for="${c}__planHandle">Handle (zonder @):</label><input type="text" id="${c}__planHandle" placeholder="handle"></div>
+        <div><label for="${c}__planName">Naam (optioneel):</label><input type="text" id="${c}__planName" placeholder="volledige naam"></div>
+        <div><label for="${c}__planMembership">Membership:</label><select id="${c}__planMembership">${so}</select></div>
+        <div><label for="${c}__planPhotoDate">Datum foto upload (optioneel):</label><input type="date" id="${c}__planPhotoDate"></div>
+        <div class="full-width"><label for="${c}__planCaption">Caption/comment:</label><textarea id="${c}__planCaption" placeholder="Persoonlijke caption voor deze feature..."></textarea></div>
+        <div class="full-width" style="text-align:right;">
+          <input type="hidden" id="${c}__planEditingId" value="">
+          <button class="copy-btn" id="${c}__planSubmitBtn" onclick="savePlanningEntry('${c}')">+ Toevoegen aan planning</button>
+        </div>
+      </div>
+      <div class="entry-list" id="${c}__planningList"></div>
+    </div>
+  </div>
+
+  <div class="feature-form-wrap" id="${c}__featureFormWrap" style="display:none;">
+    <div class="section-header2">
+      <div class="section-header2-title">✍️ Script opstellen</div>
+      <button class="btn-secondary" onclick="hideFeatureForm('${c}')">✖ Sluiten</button>
+    </div>
+    <div class="controls">
+      <div class="control-group"><label for="${c}__memberName">Naam / handle (zonder @):</label><input type="text" id="${c}__memberName" placeholder="Typ de naam of handle..."></div>
+      <div class="control-group"><label for="${c}__membershipStatus">Membership-status:</label><select id="${c}__membershipStatus">${so}</select></div>
+    </div>
+    <div class="controls">
+      <div class="control-group"><label for="${c}__personalComment">Persoonlijke tekst / caption (komt in het Feature-script):</label><textarea id="${c}__personalComment" placeholder="Typ hier je persoonlijke tekst..."></textarea>
+        ${cfg.noMsg ? '' : '<div class="field-hint">Wat je hier typt, wordt automatisch ook in de twee velden hieronder gezet. Je kunt die daarna apart aanpassen.</div>'}</div>
+    </div>
+    <div class="controls"${cfg.noMsg ? ' style="display:none"' : ''}>
+      <div class="control-group"><label for="${c}__commentMsg">Bericht voor het Comment-script (komt na CONGRATULATIONS):</label><textarea id="${c}__commentMsg" placeholder="Persoonlijk bericht voor het comment..."></textarea></div>
+      <div class="control-group"><label for="${c}__originalMsg">Bericht voor de Originele post (komt vóór CONGRATULATIONS):</label><textarea id="${c}__originalMsg" placeholder="Persoonlijk bericht voor de originele post..."></textarea></div>
+    </div>
+    <div class="form-actions-row">
+      <button class="copy-btn" onclick="saveCurrentScript('${c}')">💾 Huidig script opslaan</button>
+      <button class="btn-secondary" onclick="clearForm('${c}')">🆕 Formulier leegmaken (volgend script)</button>
+    </div>
+${sectionsHtml}
+  </div>
+
+  <div class="saved-scripts-section">
+    <div class="saved-scripts-header">
+      <div class="saved-scripts-title">💾 Opgeslagen scripts</div>
+      <div class="saved-scripts-actions">
+        <button class="copy-btn" onclick="startNewScript('${c}')">➕ Nieuw script</button>
+        <button class="btn-secondary" onclick="exportAllScripts('${c}')">⬇️ Backup exporteren</button>
+        <button class="btn-secondary" onclick="document.getElementById('${c}__importFile').click()">⬆️ Backup importeren</button>
+        <input type="file" id="${c}__importFile" accept="application/json" style="display:none">
+      </div>
+    </div>
+    <div class="working-file-row" id="${c}__workingFileRow">
+      <span id="${c}__workingFileLabel"></span>
+      <button class="btn-secondary" onclick="openWorkingFile('${c}')">📂 Werkbestand openen (.json)</button>
+      <button class="btn-secondary" onclick="newWorkingFile('${c}')">🆕 Nieuw werkbestand</button>
+    </div>
+    <div class="saved-scripts-list" id="${c}__savedScriptsList"></div>
+  </div>
+`;
+}
+
+function switchTab(catId) {
+  Object.keys(CATEGORIES).forEach(id => {
+    const p = document.getElementById('panel__' + id), t = document.getElementById('tab__' + id);
+    if (p) p.classList.toggle('active', id === catId);
+    if (t) t.classList.toggle('active', id === catId);
+  });
+  try { localStorage.setItem(ACTIVE_TAB_KEY, catId); } catch (e) {}
+}
+
+// ---------- Script-formulier (verborgen tot je iemand kiest) ----------
+function showFeatureForm(catId) {
+  const w = document.getElementById(catId + '__featureFormWrap'); if (!w) return;
+  w.style.display = ''; w.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function hideFeatureForm(catId) {
+  const w = document.getElementById(catId + '__featureFormWrap'); if (w) w.style.display = 'none';
+}
+function startNewScript(catId) {
+  clearForm(catId); showFeatureForm(catId);
+  const t = el(catId, 'memberName'); if (t) t.focus();
+}
+
+// De drie tekstvelden blijven gelijk zolang je ze niet apart aanpast
+function onMainCommentInput(catId) {
+  const m = el(catId, 'personalComment'), c = el(catId, 'commentMsg'), o = el(catId, 'originalMsg');
+  const prev = m.dataset.prev || '';
+  if (!CATEGORIES[catId].noMsg) {
+    if (c.value === prev) c.value = m.value;
+    if (o.value === prev) o.value = m.value;
+  }
+  m.dataset.prev = m.value;
+  updateScripts(catId);
+}
+function setFormTexts(catId, main, commentMsg, originalMsg) {
+  const m = el(catId, 'personalComment');
+  m.value = main; m.dataset.prev = main;
+  if (CATEGORIES[catId].noMsg) { commentMsg = ''; originalMsg = ''; }
+  el(catId, 'commentMsg').value = commentMsg;
+  el(catId, 'originalMsg').value = originalMsg;
+}
+
+// ---------- Excel/Sheets-rij plakken in de Planning ----------
+function parseTSV(text) {
+  const rows = []; let row = [], cell = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === '') inQ = true;
+    else if (ch === '\t') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+const matchStatus = s => STATUSES.find(x => x.toLowerCase() === (s || '').trim().toLowerCase()) || 'Photographer';
+const findCategoryId = s => {
+  const k = (s || '').toLowerCase().replace(/[^a-z]/g, '');
+  const c = Object.values(CATEGORIES).find(c => c.id === k || c.name.toLowerCase().replace(/[^a-z]/g, '') === k);
+  return c ? c.id : null;
+};
+function rowToEntry(r) {
+  const g = i => (r[i] || '').trim();
+  return {
+    handle: g(SHEET_COLS.handle).replace(/^@/, ''),
+    name: g(SHEET_COLS.name),
+    membershipStatus: matchStatus(g(SHEET_COLS.membership)),
+    photoDate: parseDMYToIso(g(SHEET_COLS.date)),
+    caption: g(SHEET_COLS.caption)
+  };
+}
+function pasteIntoPlanning(catId) {
+  const box = el(catId, 'planPaste'), rows = parseTSV(box.value).filter(r => r.length >= 6);
+  if (!rows.length) return;                                   // wacht tot een volledige rij is geplakt
+  box.value = '';
+
+  // 1 rij: het planningsformulier invullen, jij klikt daarna op "+ Toevoegen aan planning"
+  if (rows.length === 1) {
+    const r = rows[0], e = rowToEntry(r), target = findCategoryId(r[SHEET_COLS.page]) || catId;
+    if (!e.handle) { showNotification('Geen handle gevonden in die rij — controleer de kolommen.'); return; }
+    clearPlanningForm(target);
+    el(target, 'planHandle').value = e.handle;
+    el(target, 'planName').value = e.name;
+    setStatus(el(target, 'planMembership'), e.membershipStatus);
+    el(target, 'planPhotoDate').value = e.photoDate || '';
+    el(target, 'planCaption').value = e.caption;
+    if (target !== catId) switchTab(target);
+    const b = el(target, 'planSubmitBtn'); if (b) b.focus();
+    showNotification(`Ingevuld: @${e.handle} — klik op "+ Toevoegen aan planning".`);
+    return;
+  }
+
+  // meerdere rijen: alles meteen in de planning (kolom A bepaalt het tabblad)
+  let added = 0, skipped = 0; const touched = new Set();
+  rows.forEach(r => {
+    const e = rowToEntry(r);
+    if (!e.handle) { skipped++; return; }
+    const target = findCategoryId(r[SHEET_COLS.page]) || catId;
+    const list = appState[target].planningData;
+    if (list.some(x => x.handle.toLowerCase() === e.handle.toLowerCase() && (x.photoDate || null) === e.photoDate)) { skipped++; return; }
+    list.push(Object.assign({id: generateId(), addedAt: new Date().toISOString()}, e));
+    touched.add(target); added++;
+  });
+  touched.forEach(id => { renderPlanningList(id); persist(id); });
+  showNotification(`${added} toegevoegd aan planning` + (skipped ? `, ${skipped} overgeslagen (leeg of dubbel)` : '') + '.');
+  if (touched.size && !touched.has(catId)) switchTab([...touched][0]);
+}
+
+// ---------- Scripts genereren ----------
+const scriptTextCache = {};
+function updateScripts(catId) {
+  const cfg = CATEGORIES[catId];
+  const commentMsg = el(catId, 'commentMsg').value, originalMsg = el(catId, 'originalMsg').value;
+  const v = {
+    name: el(catId, 'memberName').value.trim() || 'username',
+    status: el(catId, 'membershipStatus').value,
+    comment: (c => c.trim() ? '\n' + c + '\n' : '')(el(catId, 'personalComment').value),   // lege regel boven en onder je tekst
+    commentMsg, originalMsg,
+    tag: cfg.tag, hashtags: cfg.hashtags, bloom: cfg.bloom
+  };
+  const mine = `@{name} Congratulations! Beautiful photo and a well-deserved feature!💫`;   // zelfde op alle pagina's
+  const tpl = {feature: TPL_FEATURE, specialist: TPL_SPECIALIST, comment: TPL_COMMENT, original: TPL_ORIGINAL, mine: mine, newm: TPL_NEW, vip: TPL_VIP};
+  const out = {};
+  Object.keys(tpl).forEach(k => out[k] = fill(tpl[k], v));
+  // Is een bericht leeg, dan blijven er geen lege regels over
+  if (!commentMsg.trim()) out.comment = out.comment.replace(/\n{3,}/g, '\n\n');
+  if (!originalMsg.trim()) out.original = out.original.replace(/^\s+/, '');
+  scriptTextCache[catId] = out;
+  renderAllScripts(catId);
+}
+function tplKeyFor(catId, sectionKey) {
+  const sec = SECTIONS.find(s => s.key === sectionKey);
+  return sec && sec.options ? el(catId, 'featureSelect').value : sectionKey;
+}
+function renderAllScripts(catId) {
+  const texts = scriptTextCache[catId] || {};
+  SECTIONS.forEach(sec => { const d = el(catId, 'scriptDisplay__' + sec.key); if (d) d.textContent = texts[tplKeyFor(catId, sec.key)] || ''; });
+}
+function copyScript(catId, key) {
+  copyText((scriptTextCache[catId] || {})[tplKeyFor(catId, key)] || '', 'Script gekopieerd!');
+}
+function clearForm(catId) {
+  el(catId, 'memberName').value = ''; el(catId, 'membershipStatus').selectedIndex = 0; setFormTexts(catId, '', '', '');
+  updateScripts(catId); showNotification('Formulier leeggemaakt — klaar voor het volgende script.');
+}
+
+// ---------- Opgeslagen scripts ----------
+function normalizeStoredData(p) {
+  if (Array.isArray(p)) return {scripts: p, planning: [], history: []};
+  if (p && typeof p === 'object') return {scripts: Array.isArray(p.scripts) ? p.scripts : [], planning: Array.isArray(p.planning) ? p.planning : [], history: Array.isArray(p.history) ? p.history : []};
+  return {scripts: [], planning: [], history: []};
+}
+function loadInitialData(catId) {
+  let n; try { n = normalizeStoredData(JSON.parse(localStorage.getItem(CATEGORIES[catId].storageKey))); } catch (e) { n = {scripts: [], planning: [], history: []}; }
+  const s = appState[catId]; s.savedScriptsData = n.scripts; s.planningData = n.planning; s.historyData = n.history;
+}
+async function persist(catId) {
+  const s = appState[catId], payload = {scripts: s.savedScriptsData, planning: s.planningData, history: s.historyData};
+  try { localStorage.setItem(CATEGORIES[catId].storageKey, JSON.stringify(payload)); } catch (e) {}
+  if (s.workingFileHandle) {
+    try { const w = await s.workingFileHandle.createWritable(); await w.write(JSON.stringify(payload, null, 2)); await w.close(); }
+    catch (err) { console.error(err); showNotification('⚠️ Kon niet opslaan in het werkbestand.'); }
+  } else if (s.pendingHandle) {
+    showNotification('⚠️ Werkbestand nog niet verbonden — voorlopig alleen in deze browser opgeslagen. Klik bovenaan op "Verbind alle pagina\'s opnieuw".');
+  }
+}
+async function saveCurrentScript(catId) {
+  const s = appState[catId], name = el(catId, 'memberName').value.trim();
+  if (!name) { alert('Vul een naam in voordat je opslaat.'); return; }
+  const entry = {
+    id: null, name, membershipStatus: el(catId, 'membershipStatus').value,
+    personalComment: el(catId, 'personalComment').value,
+    personalizedMessageComment: el(catId, 'commentMsg').value,
+    personalizedMessageOriginal: el(catId, 'originalMsg').value,
+    savedAt: new Date().toISOString()
+  };
+  const i = s.savedScriptsData.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+  if (i > -1) { if (!confirm(`Er bestaat al een opgeslagen script voor "${name}". Overschrijven?`)) return; entry.id = s.savedScriptsData[i].id; s.savedScriptsData[i] = entry; }
+  else { entry.id = generateId(); s.savedScriptsData.push(entry); }
+  renderSavedScripts(catId); await persist(catId);
+  showNotification(`Script voor "${name}" opgeslagen! Je andere scripts zijn niet aangeraakt.`);
+}
+function loadScript(catId, id) {
+  const e = appState[catId].savedScriptsData.find(x => x.id === id); if (!e) return;
+  el(catId, 'memberName').value = e.name; setStatus(el(catId, 'membershipStatus'), e.membershipStatus);
+  const main = e.personalComment != null ? e.personalComment : (e.personalizedMessageComment || '');
+  const cm = e.personalizedMessageComment != null ? e.personalizedMessageComment : main;
+  const om = e.personalizedMessageOriginal != null ? e.personalizedMessageOriginal : main;
+  setFormTexts(catId, main, cm, om);
+  updateScripts(catId); showFeatureForm(catId); showNotification(`Geladen: "${e.name}" — gebruik de Kopieer-knoppen.`);
+}
+function copyScriptName(catId, id) { const e = appState[catId].savedScriptsData.find(x => x.id === id); if (e) copyText(e.name, 'Naam gekopieerd!'); }
+async function renameScript(catId, id) {
+  const s = appState[catId], e = s.savedScriptsData.find(x => x.id === id); if (!e) return;
+  const n = (prompt('Opgeslagen script hernoemen:', e.name) || '').trim(); if (!n) return;
+  if (s.savedScriptsData.find(x => x.id !== id && x.name.toLowerCase() === n.toLowerCase())) { alert(`Er bestaat al een script met de naam "${n}".`); return; }
+  e.name = n; renderSavedScripts(catId); await persist(catId); showNotification('Hernoemd!');
+}
+async function deleteScript(catId, id) {
+  const s = appState[catId], e = s.savedScriptsData.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Het opgeslagen script voor "${e.name}" verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+  s.savedScriptsData = s.savedScriptsData.filter(x => x.id !== id); renderSavedScripts(catId); await persist(catId); showNotification('Verwijderd.');
+}
+function renderSavedScripts(catId) {
+  const box = el(catId, 'savedScriptsList'), list = appState[catId].savedScriptsData.slice().sort((a, b) => a.name.localeCompare(b.name));
+  if (!list.length) { box.innerHTML = '<div class="empty-state">Nog geen opgeslagen scripts. Vul een naam in en klik op "Huidig script opslaan".</div>'; return; }
+  box.innerHTML = list.map(e => `
+    <div class="saved-script-card">
+      <div class="saved-script-info">
+        <div class="saved-script-name">${escapeHtml(e.name)}<span class="saved-script-status">${escapeHtml(normStatus(e.membershipStatus))}</span></div>
+        <div class="saved-script-meta">Opgeslagen op ${formatDate(e.savedAt)}</div>
+      </div>
+      <div class="saved-script-buttons">
+        <button class="icon-btn" onclick="loadScript('${catId}','${e.id}')">📂 Laden</button>
+        <button class="icon-btn" onclick="copyScriptName('${catId}','${e.id}')">📋 Naam kopiëren</button>
+        <button class="icon-btn" onclick="renameScript('${catId}','${e.id}')">✏️ Hernoemen</button>
+        <button class="icon-btn" onclick="exportSingleScript('${catId}','${e.id}')">⬇️ Exporteren</button>
+        <button class="icon-btn danger" onclick="deleteScript('${catId}','${e.id}')">🗑️ Verwijderen</button>
+      </div>
+    </div>`).join('');
+}
+
+// ---------- Werkbestand ----------
+const HANDLE_DB_NAME = 'featureToolHubHandles', HANDLE_STORE = 'handles';
+function openHandleDB() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('no indexeddb')); return; }
+    const r = indexedDB.open(HANDLE_DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(HANDLE_STORE);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbSetHandle(catId, h) { try { const db = await openHandleDB(); await new Promise((res, rej) => { const tx = db.transaction(HANDLE_STORE, 'readwrite'); tx.objectStore(HANDLE_STORE).put(h, catId); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch (e) {} }
+async function idbGetHandle(catId) { try { const db = await openHandleDB(); return await new Promise((res, rej) => { const r = db.transaction(HANDLE_STORE, 'readonly').objectStore(HANDLE_STORE).get(catId); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); } catch (e) { return null; } }
+async function idbDeleteHandle(catId) { try { const db = await openHandleDB(); await new Promise((res, rej) => { const tx = db.transaction(HANDLE_STORE, 'readwrite'); tx.objectStore(HANDLE_STORE).delete(catId); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch (e) {} }
+
+async function readHandleContent(handle) {
+  try {
+    const text = await (await handle.getFile()).text();
+    if (text && text.trim()) {
+      const n = normalizeStoredData(JSON.parse(text));
+      ['scripts', 'planning', 'history'].forEach(k => n[k].forEach(i => { if (i && !i.id) i.id = generateId(); }));
+      return {hadContent: n.scripts.length + n.planning.length + n.history.length > 0, data: n};
+    }
+  } catch (e) {}
+  return {hadContent: false, data: {scripts: [], planning: [], history: []}};
+}
+// Een bestand met inhoud wordt geladen, nooit overschreven
+async function activateHandle(catId, handle) {
+  const s = appState[catId], {hadContent, data} = await readHandleContent(handle);
+  s.workingFileHandle = handle; s.pendingHandle = null;
+  if (hadContent) { s.savedScriptsData = data.scripts; s.planningData = data.planning; s.historyData = data.history; }
+  await idbSetHandle(catId, handle);
+  updateWorkingFileLabel(catId); renderSavedScripts(catId); renderPlanningList(catId);
+  return hadContent;
+}
+async function tryReconnectWorkingFile(catId) {
+  const s = appState[catId], h = await idbGetHandle(catId); if (!h) return;
+  try {
+    const perm = h.queryPermission ? await h.queryPermission({mode: 'readwrite'}) : 'granted';
+    if (perm === 'granted') { await activateHandle(catId, h); showNotification(`Herverbonden met werkbestand "${h.name}".`); }
+    else { s.pendingHandle = h; updateWorkingFileLabel(catId); }
+  } catch (e) { s.pendingHandle = h; updateWorkingFileLabel(catId); }
+}
+// Verbindt één pagina opnieuw
+async function reconnectWorkingFile(catId) {
+  const s = appState[catId]; if (!s.pendingHandle) return;
+  try {
+    const perm = s.pendingHandle.requestPermission ? await s.pendingHandle.requestPermission({mode: 'readwrite'}) : 'granted';
+    if (perm === 'granted') { await activateHandle(catId, s.pendingHandle); await persist(catId); showNotification('Werkbestand opnieuw gekoppeld — automatisch opslaan is weer actief.'); }
+    else showNotification('Toegang geweigerd. Kies het bestand opnieuw via "Werkbestand openen".');
+  } catch (e) { showNotification('Kon niet opnieuw verbinden. Kies het bestand opnieuw via "Werkbestand openen".'); }
+}
+// Verbindt ALLE pagina's tegelijk (knop bovenaan)
+async function reconnectAll() {
+  const ids = Object.keys(CATEGORIES).filter(id => appState[id] && appState[id].pendingHandle);
+  if (!ids.length) { showNotification('Alle werkbestanden zijn al verbonden.'); return; }
+  const handles = ids.map(id => appState[id].pendingHandle);
+  // Alle toestemmingsvragen starten we meteen, binnen dezelfde klik (anders blokkeert de browser ze)
+  const asks = handles.map(h => h.requestPermission ? h.requestPermission({mode: 'readwrite'}).catch(() => 'denied') : Promise.resolve('granted'));
+  const results = await Promise.all(asks);
+  let ok = 0, fail = 0;
+  for (let i = 0; i < ids.length; i++) {
+    if (results[i] === 'granted') {
+      try { await activateHandle(ids[i], handles[i]); await persist(ids[i]); ok++; } catch (e) { fail++; }
+    } else fail++;
+  }
+  updateConnectBar();
+  showNotification(fail
+    ? `${ok} pagina('s) verbonden, ${fail} niet. Probeer opnieuw of kies het bestand via "Werkbestand openen".`
+    : `✅ Alle ${ok} pagina's zijn verbonden — automatisch opslaan is actief.`);
+}
+// Balk bovenaan: toont de status en de knop om alles opnieuw te verbinden
+function updateConnectBar() {
+  const bar = document.getElementById('connectBar'); if (!bar) return;
+  const ids = Object.keys(CATEGORIES).filter(id => appState[id]);
+  const pending = ids.filter(id => appState[id].pendingHandle), linked = ids.filter(id => appState[id].workingFileHandle);
+  ids.forEach(id => { const t = document.getElementById('tab__' + id); if (t) t.textContent = CATEGORIES[id].emoji + ' ' + CATEGORIES[id].name + (appState[id].pendingHandle ? ' 🔌' : ''); });
+  if (pending.length) {
+    bar.className = 'connect-bar pending';
+    bar.innerHTML = `<span>🔌 ${pending.length} van de ${pending.length + linked.length} werkbestanden wachten op toestemming — verbind ze eerst, anders wordt niet naar je bestand opgeslagen.</span><button class="connect-btn" onclick="reconnectAll()">🔌 Verbind alle pagina's opnieuw</button>`;
+  } else if (linked.length) {
+    bar.className = 'connect-bar ok';
+    bar.textContent = `✅ Werkbestand verbonden voor ${linked.length} van de ${ids.length} pagina's — wijzigingen worden automatisch opgeslagen.`;
+  } else {
+    bar.className = 'connect-bar none';
+    bar.textContent = 'Nog geen werkbestanden gekoppeld — je gegevens staan alleen in deze browser. Koppel per pagina een werkbestand onderaan bij "Opgeslagen scripts".';
+  }
+}
+function updateWorkingFileLabel(catId) {
+  const s = appState[catId], lab = document.getElementById(catId + '__workingFileLabel'); if (!lab) return;
+  ['disconnectFileBtn', 'reconnectFileBtn'].forEach(k => { const o = document.getElementById(catId + '__' + k); if (o) o.remove(); });
+  if (s.workingFileHandle) {
+    lab.innerHTML = `🔗 Werkbestand: <strong>${escapeHtml(s.workingFileHandle.name)}</strong> — elke wijziging wordt automatisch opgeslagen.`;
+    const b = document.createElement('button'); b.id = catId + '__disconnectFileBtn'; b.className = 'icon-btn'; b.textContent = 'Loskoppelen'; b.onclick = () => disconnectWorkingFile(catId); lab.after(b);
+  } else if (s.pendingHandle) {
+    lab.innerHTML = `🔌 Gekoppeld aan <strong>${escapeHtml(s.pendingHandle.name)}</strong>, maar de browser vraagt na het herstarten opnieuw toestemming.`;
+    const b = document.createElement('button'); b.id = catId + '__reconnectFileBtn'; b.className = 'copy-btn'; b.textContent = '🔌 Opnieuw verbinden'; b.onclick = () => reconnectWorkingFile(catId); lab.after(b);
+  } else {
+    lab.textContent = fileSystemSupported ? 'Nog niet gekoppeld aan een bestand — voorlopig alleen opgeslagen in deze browser.' : 'Je browser ondersteunt het rechtstreeks koppelen van bestanden niet — gebruik Backup exporteren/importeren.';
+  }
+  updateConnectBar();
+}
+async function openWorkingFile(catId) {
+  if (!fileSystemSupported) { alert('Je browser kan geen bestanden rechtstreeks openen (werkt in Chrome/Edge/Vivaldi). Gebruik Backup exporteren/importeren.'); return; }
+  try {
+    const [h] = await window.showOpenFilePicker({types: [{description: 'JSON-bestand', accept: {'application/json': ['.json']}}], multiple: false});
+    await activateHandle(catId, h); await persist(catId);
+    showNotification(`Werkbestand "${h.name}" geopend — ${appState[catId].savedScriptsData.length} script(s) geladen.`);
+  } catch (err) { if (err.name !== 'AbortError') console.error(err); }
+}
+async function newWorkingFile(catId) {
+  if (!fileSystemSupported) { alert('Je browser kan geen bestanden rechtstreeks aanmaken (werkt in Chrome/Edge/Vivaldi). Gebruik Backup exporteren.'); return; }
+  try {
+    const h = await window.showSaveFilePicker({suggestedName: catId + '-scripts.json', types: [{description: 'JSON-bestand', accept: {'application/json': ['.json']}}]});
+    const had = await activateHandle(catId, h); await persist(catId);
+    showNotification(had ? `"${h.name}" bevatte al scripts — die zijn geladen, er is niets gewist.` : `Nieuw werkbestand "${h.name}" aangemaakt en gekoppeld.`);
+  } catch (err) { if (err.name !== 'AbortError') console.error(err); }
+}
+function disconnectWorkingFile(catId) {
+  const s = appState[catId]; s.workingFileHandle = null; s.pendingHandle = null; idbDeleteHandle(catId); updateWorkingFileLabel(catId);
+  showNotification('Losgekoppeld. Je gegevens blijven in deze browser staan — gebruik Backup exporteren om ook een bestandskopie te bewaren.');
+}
+async function saveAllNow() { for (const id of Object.keys(CATEGORIES)) await persist(id); showNotification('Alles is nu opgeslagen: browseropslag + alle gekoppelde werkbestanden.'); }
+
+// ---------- Exporteren / Importeren ----------
+async function saveJSONFile(filename, data) {
+  const str = JSON.stringify(data, null, 2);
+  if (window.showSaveFilePicker) {
+    try { const h = await window.showSaveFilePicker({suggestedName: filename, types: [{description: 'JSON-bestand', accept: {'application/json': ['.json']}}]}); const w = await h.createWritable(); await w.write(str); await w.close(); showNotification('Bestand opgeslagen!'); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(new Blob([str], {type: 'application/json'})), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); showNotification('Bestand gedownload!');
+}
+function exportSingleScript(catId, id) { const e = appState[catId].savedScriptsData.find(x => x.id === id); if (e) saveJSONFile(`${sanitizeFilename(e.name)}.json`, e); }
+function exportAllScripts(catId) { const d = appState[catId].savedScriptsData; if (!d.length) { alert('Er zijn nog geen opgeslagen scripts om te exporteren.'); return; } saveJSONFile(`${catId}-scripts-backup-${dateStamp()}.json`, d); }
+function importScripts(catId, file) {
+  const s = appState[catId], r = new FileReader();
+  r.onload = async evt => {
+    try {
+      const data = JSON.parse(evt.target.result), inc = Array.isArray(data) ? data : [data]; let added = 0, updated = 0;
+      inc.forEach(it => {
+        if (!it || !it.name) return; if (!it.id) it.id = generateId();
+        const i = s.savedScriptsData.findIndex(x => x.name.toLowerCase() === it.name.toLowerCase());
+        if (i > -1) { it.id = s.savedScriptsData[i].id; s.savedScriptsData[i] = it; updated++; } else { s.savedScriptsData.push(it); added++; }
+      });
+      renderSavedScripts(catId); await persist(catId); showNotification(`Import voltooid: ${added} toegevoegd, ${updated} bijgewerkt.`);
+    } catch (err) { alert('Kon dit bestand niet lezen. Controleer of het een geldig back-up JSON-bestand is.'); }
+  };
+  r.readAsText(file);
+}
+function toggleCollapsible(catId, bodyKey, btnId) {
+  const b = document.getElementById(catId + '__' + bodyKey), btn = document.getElementById(btnId); if (!b || !btn) return;
+  const hidden = b.style.display === 'none'; b.style.display = hidden ? '' : 'none'; btn.textContent = hidden ? '▼ Verberg' : '▶ Toon';
+}
+
+// ---------- Planning ----------
+function clearPlanningForm(catId) {
+  ['planHandle', 'planName', 'planCaption', 'planPhotoDate', 'planEditingId'].forEach(k => el(catId, k).value = '');
+  el(catId, 'planMembership').selectedIndex = 0;
+  document.getElementById(catId + '__planSubmitBtn').textContent = '+ Toevoegen aan planning';
+  const c = document.getElementById(catId + '__planCancelBtn'); if (c) c.remove();
+}
+function savePlanningEntry(catId) {
+  const handle = el(catId, 'planHandle').value.trim(); if (!handle) { alert('Vul minstens een handle in.'); return; }
+  const editingId = el(catId, 'planEditingId').value, s = appState[catId];
+  const data = {handle, name: el(catId, 'planName').value.trim(), membershipStatus: el(catId, 'planMembership').value, caption: el(catId, 'planCaption').value, photoDate: el(catId, 'planPhotoDate').value || null};
+  if (editingId) { const i = s.planningData.findIndex(x => x.id === editingId); if (i > -1) s.planningData[i] = Object.assign({}, s.planningData[i], data); showNotification(`"${handle}" bijgewerkt in planning.`); }
+  else { data.id = generateId(); data.addedAt = new Date().toISOString(); s.planningData.push(data); showNotification(`"${handle}" toegevoegd aan planning.`); }
+  clearPlanningForm(catId); renderPlanningList(catId); persist(catId);
+}
+function editPlanningEntry(catId, id) {
+  const p = appState[catId].planningData.find(x => x.id === id); if (!p) return;
+  el(catId, 'planHandle').value = p.handle; el(catId, 'planName').value = p.name || ''; setStatus(el(catId, 'planMembership'), p.membershipStatus);
+  el(catId, 'planCaption').value = p.caption || ''; el(catId, 'planPhotoDate').value = p.photoDate || ''; el(catId, 'planEditingId').value = id;
+  const btn = document.getElementById(catId + '__planSubmitBtn'); btn.textContent = '💾 Wijziging opslaan';
+  if (!document.getElementById(catId + '__planCancelBtn')) { const c = document.createElement('button'); c.id = catId + '__planCancelBtn'; c.className = 'btn-secondary'; c.textContent = 'Annuleer'; c.onclick = () => clearPlanningForm(catId); btn.after(c); }
+  btn.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+function usePlanningEntry(catId, id) {
+  const p = appState[catId].planningData.find(x => x.id === id); if (!p) return;
+  const t = p.caption || '';
+  el(catId, 'memberName').value = p.handle; setStatus(el(catId, 'membershipStatus'), p.membershipStatus);
+  setFormTexts(catId, t, t, t);                                // dezelfde tekst komt in alle drie de velden
+  updateScripts(catId); showFeatureForm(catId);
+  showNotification('Klaargezet in de generator — na het posten kun je dit verwijderen uit de planning.');
+}
+function deletePlanningEntry(catId, id) {
+  const p = appState[catId].planningData.find(x => x.id === id); if (!p || !confirm(`"${p.handle}" uit de planning verwijderen?`)) return;
+  appState[catId].planningData = appState[catId].planningData.filter(x => x.id !== id); renderPlanningList(catId); persist(catId);
+}
+function renderPlanningList(catId) {
+  const box = el(catId, 'planningList'); if (!box) return;
+  const list = appState[catId].planningData, cnt = document.getElementById(catId + '__planningCount'); if (cnt) cnt.textContent = list.length ? `(${list.length})` : '';
+  if (!list.length) { box.innerHTML = '<div class="empty-state">Nog niets klaargezet. Plak hierboven een rij uit Excel of vul een handle in en klik op "+ Toevoegen aan planning".</div>'; return; }
+  box.innerHTML = list.map(p => `
+    <div class="entry-card">
+      <div class="entry-info">
+        <div class="entry-name">@${escapeHtml(p.handle)}${p.name ? ' — ' + escapeHtml(p.name) : ''}<span class="saved-script-status">${escapeHtml(normStatus(p.membershipStatus))}</span></div>
+        ${p.photoDate ? `<div class="entry-meta">foto: ${escapeHtml(formatDMY(p.photoDate))}</div>` : ''}
+        ${p.caption ? `<div class="entry-caption">${escapeHtml(p.caption)}</div>` : ''}
+      </div>
+      <div class="entry-buttons">
+        <button class="icon-btn" onclick="usePlanningEntry('${catId}','${p.id}')">▶️ Gebruik nu</button>
+        <button class="icon-btn" onclick="editPlanningEntry('${catId}','${p.id}')">✏️ Bewerk</button>
+        <button class="icon-btn danger" onclick="deletePlanningEntry('${catId}','${p.id}')">🗑️ Verwijder</button>
+      </div>
+    </div>`).join('');
+}
+
+// ---------- Start ----------
+buildUI();
+const lastTab = (() => { try { return localStorage.getItem(ACTIVE_TAB_KEY); } catch (e) { return null; } })();
+switchTab(lastTab && CATEGORIES[lastTab] ? lastTab : Object.keys(CATEGORIES)[0]);
+</script>
+</body>
+</html>
